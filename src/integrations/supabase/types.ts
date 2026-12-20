@@ -23,6 +23,7 @@ export type Database = {
           id: string
           project_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name?: string | null
@@ -56,6 +57,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category?: string | null
@@ -95,6 +97,7 @@ export type Database = {
           organization_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           created_at?: string
@@ -125,6 +128,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -156,6 +160,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -185,6 +190,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -232,6 +238,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           amount: number
@@ -278,6 +285,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -313,7 +321,7 @@ export type Database = {
           costs_total: number
           created_at: string
           created_by: string | null
-          custom_fields: Json
+          custom_fields: NonNullable<Json>
           deadline: string | null
           deliverables: string | null
           email: string | null
@@ -336,6 +344,7 @@ export type Database = {
           updated_at: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           assigned_to_name?: string | null
           assigned_to_user_id?: string | null
@@ -346,7 +355,7 @@ export type Database = {
           costs_total?: number
           created_at?: string
           created_by?: string | null
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           deadline?: string | null
           deliverables?: string | null
           email?: string | null
@@ -379,7 +388,7 @@ export type Database = {
           costs_total?: number
           created_at?: string
           created_by?: string | null
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           deadline?: string | null
           deliverables?: string | null
           email?: string | null
@@ -411,6 +420,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           items?: string[]
           setting_key: string
@@ -434,6 +444,7 @@ export type Database = {
           id: string
           quotation_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           category: string
@@ -474,6 +485,7 @@ export type Database = {
           quotation_id: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -516,7 +528,7 @@ export type Database = {
           advance_percent: number
           amount_in_words: string | null
           balance_amount: number
-          canvas_blocks: Json
+          canvas_blocks: NonNullable<Json>
           canvas_enabled: boolean
           client_address: string | null
           client_contact_person: string | null
@@ -565,12 +577,13 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           advance_amount?: number
           advance_percent?: number
           amount_in_words?: string | null
           balance_amount?: number
-          canvas_blocks?: Json
+          canvas_blocks?: NonNullable<Json>
           canvas_enabled?: boolean
           client_address?: string | null
           client_contact_person?: string | null
@@ -624,7 +637,7 @@ export type Database = {
           advance_percent?: number
           amount_in_words?: string | null
           balance_amount?: number
-          canvas_blocks?: Json
+          canvas_blocks?: NonNullable<Json>
           canvas_enabled?: boolean
           client_address?: string | null
           client_contact_person?: string | null
@@ -690,6 +703,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by_name?: string | null
           by_admin?: boolean
@@ -727,6 +741,7 @@ export type Database = {
           tool_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -755,6 +770,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by_name?: string | null
           by_admin?: boolean
@@ -794,6 +810,7 @@ export type Database = {
           visible: boolean
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -844,6 +861,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           bg_color?: string | null
@@ -915,6 +933,7 @@ export type Database = {
           user_id: string
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -955,6 +974,7 @@ export type Database = {
           old_status: Database["public"]["Enums"]["project_status"] | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_by?: string | null
           created_at?: string
@@ -997,6 +1017,7 @@ export type Database = {
           target_audience: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approval_contact?: string | null
           budget_range?: string | null
@@ -1050,6 +1071,7 @@ export type Database = {
           project_id: string
           revision_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1075,6 +1097,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1111,6 +1134,7 @@ export type Database = {
           video_url: string | null
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           client_name?: string | null
@@ -1173,7 +1197,10 @@ export type Database = {
       }
       is_bootstrap_super_admin: { Args: { _user_id: string }; Returns: boolean }
       is_internal_role: { Args: { _user_id: string }; Returns: boolean }
-      next_quotation_number: { Args: never; Returns: string }
+      next_quotation_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       user_client_id: { Args: { _user_id: string }; Returns: string }
       user_owns_quotation: { Args: { _quotation_id: string }; Returns: boolean }
     }
