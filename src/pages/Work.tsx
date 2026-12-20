@@ -3,12 +3,13 @@ import Footer from "@/components/Footer";
 import MediaPlayer from "@/components/MediaPlayer";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { isPortfolioWork, normalizePhotos, WorkPhoto } from "@/lib/workPhotos";
 
 type Card = {
   id?: string;
@@ -23,10 +24,13 @@ type Card = {
   href: string;
   orientation?: string;
   editable?: boolean;
+  photos?: WorkPhoto[];
 };
 
 const OurWork = () => {
-  const [active, setActive] = useState("All");
+  const [params, setParams] = useSearchParams();
+  const active = params.get("category") || "All";
+  const setActive = (category: string) => setParams((old) => { const next = new URLSearchParams(old); category === "All" ? next.delete("category") : next.set("category", category); return next; });
   const [dbWorks, setDbWorks] = useState<Card[]>([]);
   const { isInternal } = useAuth();
 
@@ -46,7 +50,8 @@ const OurWork = () => {
       client: work.client_name || "iKAMBA",
       category: work.category || "Story",
       year: work.year || "",
-      cover: work.cover_url || "",
+      cover: work.cover_url || normalizePhotos(work.photos)[0]?.url || "",
+      photos: normalizePhotos(work.photos),
       video: work.video_url || undefined,
       excerpt: work.summary || "",
       href: `/our-work/${work.slug}`,
@@ -68,17 +73,16 @@ const OurWork = () => {
     toast.success("Removed from Our Work.");
   };
 
-  // Only dashboard-managed video entries appear here. Portrait work leads the
-  // collection, followed by landscape work; saved sort order applies within each group.
+  // Keep existing video entries and include explicitly categorized photo albums.
   const all = useMemo(() => {
-    const videos = dbWorks.filter((card) => Boolean(card.video));
+    const videos = dbWorks.filter(isPortfolioWork);
     return [...videos].sort((a, b) => {
       const aPortrait = a.orientation === "portrait" ? 0 : 1;
       const bPortrait = b.orientation === "portrait" ? 0 : 1;
       return aPortrait - bPortrait;
     });
   }, [dbWorks]);
-  const categories = useMemo(() => ["All", ...Array.from(new Set(all.map((card) => card.category)))], [all]);
+  const categories = useMemo(() => ["All", ...Array.from(new Set(["Story", "Event", "Commercial", "Documentary", "Corporate", "Photos", ...all.map((card) => card.category)]))], [all]);
   const visible = active === "All" ? all : all.filter((card) => card.category === active);
 
   return (
@@ -105,6 +109,7 @@ const OurWork = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActive(category)}
+                aria-pressed={active === category}
                 className={`h-auto rounded-none px-0 py-1 text-[10px] uppercase tracking-[0.2em] hover:bg-transparent ${active === category ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {category}
@@ -125,13 +130,13 @@ const OurWork = () => {
                 className="group relative min-w-0"
               >
                 <Link to={project.href} className="block">
-                   <div className={`relative overflow-hidden bg-card ${project.orientation === "portrait" ? "aspect-[9/16]" : "aspect-video"}`}>
-                    <MediaPlayer
+                   <div className={`relative overflow-hidden bg-card ${project.category === "Photos" ? "aspect-[4/3]" : project.orientation === "portrait" ? "aspect-[9/16]" : "aspect-video"}`}>
+                    {project.category === "Photos" ? <><img src={project.cover} alt={project.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /><span className="absolute bottom-3 left-3 rounded bg-background/80 px-3 py-1.5 text-[10px] uppercase tracking-widest text-foreground">{project.photos?.length || 1} photos · View album</span></> : <MediaPlayer
                       url={project.video}
                       poster={project.cover}
                       title={project.title}
                       className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.025]"
-                    />
+                    />}
                     <div className="absolute inset-0 bg-background/10 transition-colors duration-700 group-hover:bg-transparent" />
                     <span className="absolute right-3 top-3 text-[10px] tracking-[0.25em] text-foreground/70">{String(index + 1).padStart(2, "0")}</span>
                   </div>
@@ -165,7 +170,7 @@ const OurWork = () => {
             ))}
           </section>
         ) : (
-          <div className="py-24 text-center text-muted-foreground">No projects in this category yet.</div>
+          <div className="rounded-xl border border-dashed border-border px-6 py-20 text-center"><h2 className="portfolio-display text-3xl uppercase">{active === "Photos" ? "Photo stories are coming" : "No projects in this category yet."}</h2><p className="mt-3 text-sm text-muted-foreground">{active === "Photos" ? "A collection of moments, people and perspectives captured by Ikamba." : "Explore another category to discover our work."}</p>{isInternal && active === "Photos" && <Button asChild variant="outline" className="mt-6"><Link to="/admin?tab=works">Manage photo albums</Link></Button>}</div>
         )}
 
         <section className="mt-36 border-t border-border pt-20 text-center md:mt-52 md:pt-28">

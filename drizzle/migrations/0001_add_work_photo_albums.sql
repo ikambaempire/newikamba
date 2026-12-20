@@ -1,0 +1,2 @@
+ALTER TABLE public.works ADD COLUMN IF NOT EXISTS photos jsonb NOT NULL DEFAULT '[]'::jsonb;
+COMMENT ON COLUMN public.works.photos IS 'Ordered photo album entries with url and caption; first photo is the default cover.';

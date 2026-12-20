@@ -5,11 +5,14 @@ import { Link, useParams, Navigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import MediaPlayer from "@/components/MediaPlayer";
+import PhotoGallery from "@/components/PhotoGallery";
+import { normalizePhotos, WorkPhoto } from "@/lib/workPhotos";
 
 type Work = {
   id: string; slug: string; title: string; summary: string | null; content: string | null;
   cover_url: string | null; video_url: string | null; category: string | null;
   year: string | null; client_name: string | null; orientation?: string | null;
+  photos?: WorkPhoto[];
 };
 
 const OurWorkDetail = () => {
@@ -48,7 +51,7 @@ const OurWorkDetail = () => {
           {work.client_name && (
             <p className="text-sm uppercase tracking-wider text-muted-foreground font-semibold mb-8">{work.client_name}</p>
           )}
-          {work.video_url ? (
+          {work.category === "Photos" && normalizePhotos(work.photos).length ? <PhotoGallery photos={normalizePhotos(work.photos)} title={work.title} /> : work.video_url ? (
             <div
               className={`rounded-2xl mb-10 bg-black overflow-hidden mx-auto ${
                 work.orientation === "portrait" ? "aspect-[9/16] max-w-sm w-full" : "aspect-video w-full"

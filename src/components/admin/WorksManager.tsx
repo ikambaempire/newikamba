@@ -9,6 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Trash2, Plus, Upload, Save, X, Pencil, Eye } from "lucide-react";
 import MediaPlayer from "@/components/MediaPlayer";
 import { useSearchParams } from "react-router-dom";
+import PhotoAlbumEditor from "./PhotoAlbumEditor";
+import PhotoGallery from "@/components/PhotoGallery";
+import { normalizePhotos, WorkPhoto } from "@/lib/workPhotos";
 
 type Work = {
   id: string;
@@ -27,6 +30,7 @@ type Work = {
   orientation: string;
   sort_order: number;
   tags: string[] | null;
+  photos: WorkPhoto[];
 };
 
 const empty = (): Partial<Work> => ({
@@ -34,6 +38,7 @@ const empty = (): Partial<Work> => ({
   cover_url: "", video_url: "", category: "", year: String(new Date().getFullYear()),
   client_name: "", featured: false, published: true, show_on_home: false,
   orientation: "landscape", sort_order: 0, tags: [],
+  photos: [],
 });
 
 /** Reads intrinsic dimensions of a local file to detect portrait vs landscape. */
@@ -67,6 +72,7 @@ const WorksManager = () => {
   const [editing, setEditing] = useState<Partial<Work> | null>(null);
   const [uploading, setUploading] = useState<"cover" | "video" | null>(null);
   const [loading, setLoading] = useState(true);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const load = async () => {
@@ -88,6 +94,7 @@ const WorksManager = () => {
   }, [items, searchParams]);
 
   const closeEditor = () => {
+    if (photoBusy || uploading) return;
     setEditing(null);
     if (searchParams.has("edit")) {
       const next = new URLSearchParams(searchParams);
@@ -127,19 +134,25 @@ const WorksManager = () => {
 
   const save = async () => {
     if (!editing) return;
-    if (uploading) {
+    if (uploading || photoBusy) {
       toast({ title: "Upload in progress", description: "Wait for the media upload to finish before saving." });
       return;
     }
     const payload: any = {
       ...editing,
       slug: editing.slug?.trim() || slugify(editing.title || ""),
+      photos: normalizePhotos(editing.photos),
     };
+    if (payload.category === "Photos" && !payload.photos.length && !payload.cover_url) {
+      toast({ title: "Add photographs", description: "Upload or import photos before saving this album.", variant: "destructive" });
+      return;
+    }
+    if (payload.category === "Photos" && !payload.cover_url) payload.cover_url = payload.photos[0]?.url;
     if (!payload.title || !payload.slug) {
       toast({ title: "Missing fields", description: "Title and slug are required.", variant: "destructive" });
       return;
     }
-    if ([payload.video_url, payload.cover_url].some((url) => typeof url === "string" && url.startsWith("blob:"))) {
+    if ([payload.video_url, payload.cover_url, ...payload.photos.map((p: WorkPhoto) => p.url)].some((url) => typeof url === "string" && url.startsWith("blob:"))) {
       toast({ title: "Media is still uploading", description: "Wait for the upload to finish, then save again.", variant: "destructive" });
       return;
     }
@@ -178,10 +191,10 @@ const WorksManager = () => {
   const remove = async (id: string) => {
     if (!confirm("Delete this work? This cannot be undone.")) return;
     const target = items.find((w) => w.id === id);
-    const paths = [storagePath(target?.cover_url), storagePath(target?.video_url)].filter(Boolean) as string[];
-    if (paths.length) await supabase.storage.from("works-media").remove(paths);
+    const paths = [...new Set([storagePath(target?.cover_url), storagePath(target?.video_url), ...normalizePhotos(target?.photos).map((p) => storagePath(p.url))].filter(Boolean))] as string[];
     const { error } = await (supabase as any).from("works").delete().eq("id", id);
     if (error) { toast({ title: "Delete failed", description: error.message, variant: "destructive" }); return; }
+    if (paths.length) await supabase.storage.from("works-media").remove(paths);
     toast({ title: "Deleted" });
     load();
   };
@@ -193,9 +206,9 @@ const WorksManager = () => {
           <h2 className="text-lg font-bold">Our Work · Portfolio Entries</h2>
           <p className="text-sm text-muted-foreground">Add, edit and publish project case studies shown on the public Our Work page.</p>
         </div>
-        <Button onClick={() => setEditing(empty())} className="gap-2">
+        <div className="flex gap-2"><Button variant="outline" onClick={() => setEditing({ ...empty(), category: "Photos", published: false })} className="gap-2"><Plus size={16} /> New Photo Album</Button><Button onClick={() => setEditing(empty())} className="gap-2">
           <Plus size={16} /> New Work
-        </Button>
+        </Button></div>
       </div>
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -228,8 +241,8 @@ const WorksManager = () => {
                     {w.published ? "Published" : "Draft"}
                   </span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setEditing(w)}><Pencil size={14} /></Button>
-                <Button variant="ghost" size="sm" onClick={() => remove(w.id)} className="text-destructive"><Trash2 size={14} /></Button>
+                <Button variant="ghost" size="sm" aria-label={`Edit ${w.title}`} onClick={() => setEditing(w)}><Pencil size={14} /></Button>
+                <Button variant="ghost" size="sm" aria-label={`Delete ${w.title}`} onClick={() => remove(w.id)} className="text-destructive"><Trash2 size={14} /></Button>
               </li>
             ))}
           </ul>
@@ -238,15 +251,15 @@ const WorksManager = () => {
 
       {editing && (
         <div className="fixed inset-0 z-50 bg-background/70 flex items-center justify-center p-4" onClick={closeEditor}>
-          <div className="bg-background border border-border rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label={editing.category === "Photos" ? "Photo album editor" : "Work editor"} className="bg-background border border-border rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-background z-10">
               <h3 className="font-bold">{(editing as Work).id ? "Edit work" : "New work"}</h3>
-              <Button variant="ghost" size="sm" onClick={closeEditor}><X size={16} /></Button>
+              <Button variant="ghost" size="sm" aria-label="Close editor" disabled={photoBusy || !!uploading} onClick={closeEditor}><X size={16} /></Button>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <Label>Title *</Label>
-                <Input value={editing.title || ""} onChange={(e) => setEditing({ ...editing, title: e.target.value, slug: editing.slug || slugify(e.target.value) })} />
+                <Label htmlFor="work-title">Title *</Label>
+                <Input id="work-title" value={editing.title || ""} onChange={(e) => setEditing({ ...editing, title: e.target.value, slug: editing.slug || slugify(e.target.value) })} />
               </div>
               <div>
                 <Label>Slug *</Label>
@@ -254,8 +267,9 @@ const WorksManager = () => {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <Label>Category</Label>
-                  <Input value={editing.category || ""} onChange={(e) => setEditing({ ...editing, category: e.target.value })} placeholder="Documentary" />
+                  <Label htmlFor="work-category">Category</Label>
+                  <Input id="work-category" list="work-categories" disabled={photoBusy} value={editing.category || ""} onChange={(e) => setEditing({ ...editing, category: e.target.value })} placeholder="Documentary" />
+                  <datalist id="work-categories">{["Story", "Event", "Commercial", "Documentary", "Corporate", "Photos"].map((c) => <option key={c} value={c} />)}</datalist>
                 </div>
                 <div>
                   <Label>Year</Label>
@@ -301,7 +315,9 @@ const WorksManager = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              {editing.category === "Photos" && <PhotoAlbumEditor photos={normalizePhotos(editing.photos)} cover={editing.cover_url || ""} onBusy={setPhotoBusy} onChange={(photos) => setEditing((e) => e ? { ...e, photos } : e)} onCover={(cover_url) => setEditing((e) => e ? { ...e, cover_url } : e)} />}
+
+              {editing.category !== "Photos" && <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Cover image</Label>
                   {editing.cover_url && (
@@ -336,9 +352,10 @@ const WorksManager = () => {
                     <input type="file" accept="video/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0], "video")} />
                   </label>
                 </div>
-              </div>
+              </div>}
 
-              {(editing.video_url || editing.cover_url) && (
+              {editing.category === "Photos" && !!normalizePhotos(editing.photos).length && <PhotoGallery photos={normalizePhotos(editing.photos)} title={editing.title || "Album preview"} />}
+              {editing.category !== "Photos" && (editing.video_url || editing.cover_url) && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <Eye size={14} className="text-accent" />
@@ -392,8 +409,8 @@ const WorksManager = () => {
               </div>
             </div>
             <div className="p-5 border-t border-border flex justify-end gap-2 sticky bottom-0 bg-background">
-              <Button variant="outline" onClick={closeEditor}>Cancel</Button>
-              <Button onClick={save} disabled={uploading !== null} className="gap-2"><Save size={14} /> {uploading ? "Uploading…" : "Save"}</Button>
+              <Button variant="outline" disabled={photoBusy || !!uploading} onClick={closeEditor}>Cancel</Button>
+              <Button onClick={save} disabled={uploading !== null || photoBusy} className="gap-2"><Save size={14} /> {uploading || photoBusy ? "Preparing media…" : "Save"}</Button>
             </div>
           </div>
         </div>

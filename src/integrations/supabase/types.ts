@@ -1123,6 +1123,7 @@ export type Database = {
           featured: boolean
           id: string
           orientation: string
+          photos: NonNullable<Json>
           published: boolean
           show_on_home: boolean
           slug: string
@@ -1145,6 +1146,7 @@ export type Database = {
           featured?: boolean
           id?: string
           orientation?: string
+          photos?: NonNullable<Json>
           published?: boolean
           show_on_home?: boolean
           slug: string
@@ -1166,6 +1168,7 @@ export type Database = {
           featured?: boolean
           id?: string
           orientation?: string
+          photos?: NonNullable<Json>
           published?: boolean
           show_on_home?: boolean
           slug?: string
