@@ -12,7 +12,7 @@ async function safeFetch(url: string, image = false): Promise<Response> {
     if (!(image ? isPixiesetImage(url) : isPixiesetGallery(url))) throw new Error('Only public Pixieset galleries and their images are supported.');
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) { url = new URL(res.headers.get('location')!, url).href; await res.body?.cancel(); continue; }
-    if (!res.ok) { await res.body?.cancel(); throw new Error(`Pixieset returned ${res.status}. Check that the gallery is public and not password protected.`); }
+    if (!res.ok) { await res.body?.cancel(); throw new Error(res.status === 403 ? 'Pixieset refused this automated request (403). A public gallery can still block automated retrieval. Connect Firecrawl to try rendered gallery retrieval; this does not bypass passwords or private galleries.' : `Pixieset returned ${res.status}. Check the gallery link and its access settings.`); }
     return res;
   }
   throw new Error('Too many gallery redirects.');
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     if (!parsed.success) return reply({ error: 'Invalid gallery request.', details: parsed.error.flatten() }, 400);
     const body = parsed.data;
     if (body.action === 'preview') {
-      if (new URL(body.url).hostname === 'drive.google.com') return reply({ error: 'Google Drive import is not connected. Upload the photos from your device for now.' }, 409);
+      if (new URL(body.url).hostname === 'drive.google.com') return reply({ error: 'Google Drive is not linked to this project. The connection owner must give the project owner Can use access in Sharing, then link the connection to enable imports.' }, 409);
       if (!isPixiesetGallery(body.url)) return reply({ error: 'Use a public gallery link ending in .pixieset.com. Custom-domain galleries are not supported yet.' }, 400);
       const res = await safeFetch(body.url);
       const html = new TextDecoder().decode(await boundedBody(res, 5 * 1024 * 1024));

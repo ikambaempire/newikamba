@@ -1,9 +1,9 @@
-export type WorkPhoto = { url: string; caption: string };
+export type WorkPhoto = { url: string; caption: string; thumbnail_url?: string };
 export const PHOTO_LIMIT = 100;
 export function normalizePhotos(value: unknown): WorkPhoto[] {
   if (!Array.isArray(value)) return [];
   return value.filter((p) => p && typeof p.url === 'string' && /^(https?:|blob:)/.test(p.url))
-    .map((p) => ({ url: p.url, caption: typeof p.caption === 'string' ? p.caption : '' }));
+    .map((p) => ({ url: p.url, caption: typeof p.caption === 'string' ? p.caption : '', ...(typeof p.thumbnail_url === 'string' && /^https?:/.test(p.thumbnail_url) ? { thumbnail_url: p.thumbnail_url } : {}) }));
 }
 export function appendPhotos(existing: WorkPhoto[], incoming: WorkPhoto[]) {
   const seen = new Set(existing.map((p) => p.url));

@@ -161,7 +161,7 @@ const WorksManager = () => {
       const { id, ...rest } = payload;
       res = await (supabase as any).from("works").update(rest).eq("id", id);
     } else {
-      res = await (supabase as any).from("works").insert(payload);
+      res = await (supabase as any).from("works").insert(payload).select("id").single();
     }
     if (res.error) {
       toast({ title: "Save failed", description: res.error.message, variant: "destructive" });
@@ -191,7 +191,7 @@ const WorksManager = () => {
   const remove = async (id: string) => {
     if (!confirm("Delete this work? This cannot be undone.")) return;
     const target = items.find((w) => w.id === id);
-    const paths = [...new Set([storagePath(target?.cover_url), storagePath(target?.video_url), ...normalizePhotos(target?.photos).map((p) => storagePath(p.url))].filter(Boolean))] as string[];
+    const paths = [...new Set([storagePath(target?.cover_url), storagePath(target?.video_url), ...normalizePhotos(target?.photos).flatMap((p) => [storagePath(p.url), storagePath(p.thumbnail_url)])].filter(Boolean))] as string[];
     const { error } = await (supabase as any).from("works").delete().eq("id", id);
     if (error) { toast({ title: "Delete failed", description: error.message, variant: "destructive" }); return; }
     if (paths.length) await supabase.storage.from("works-media").remove(paths);

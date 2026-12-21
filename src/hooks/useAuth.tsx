@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        if (loadedFor.current === session.user.id) { setLoading(false); return; }
+        if (loadedFor.current === session.user.id) return;
         loadedFor.current = session.user.id;
         setTimeout(() => fetchUserData(session.user).finally(() => setLoading(false)), 0);
       } else {
@@ -73,7 +73,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        if (loadedFor.current === session.user.id) { setLoading(false); return; }
+        if (loadedFor.current === session.user.id) return;
         loadedFor.current = session.user.id;
         fetchUserData(session.user).finally(() => setLoading(false));
       } else {

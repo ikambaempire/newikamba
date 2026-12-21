@@ -13,9 +13,12 @@ describe('photo portfolio', () => {
       { url: 'https://example.com/1.jpg', caption: 'A moment' }, { url: 'https://example.com/2.jpg', caption: 'Another moment' },
     ]);
   });
+  it('keeps small thumbnails for fast cards without losing full-size photos', () => {
+    expect(normalizePhotos([{ url: 'https://example.com/full.webp', thumbnail_url: 'https://example.com/thumb.webp', caption: 'A moment' }])).toEqual([{ url: 'https://example.com/full.webp', thumbnail_url: 'https://example.com/thumb.webp', caption: 'A moment' }]);
+  });
   it('extracts and deduplicates only Pixieset photos, not logos or unrelated hosts', () => {
     const url = 'https://images.pixieset.com/123/photo.jpg';
-    expect(extractPhotos(`<img src="${url}"><script>"${url.replaceAll('/', '\\/')}"</script><img src="https://images.pixieset.com/logo.jpg"><img src="https://evil.example/photo.jpg">`)).toEqual([{ url, caption: '' }]);
+    expect(extractPhotos(`<img src="${url}"><script>"${url.replace(/\//g, '\\/')}"</script><img src="https://images.pixieset.com/logo.jpg"><img src="https://evil.example/photo.jpg">`)).toEqual([{ url, caption: '' }]);
   });
   it('rejects unsafe gallery and image destinations', () => {
     expect(isPixiesetGallery('https://studio.pixieset.com/gallery/')).toBe(true);

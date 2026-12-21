@@ -50,7 +50,7 @@ const OurWork = () => {
       client: work.client_name || "iKAMBA",
       category: work.category || "Story",
       year: work.year || "",
-      cover: work.cover_url || normalizePhotos(work.photos)[0]?.url || "",
+      cover: work.category === "Photos" ? (() => { const photos = normalizePhotos(work.photos); const cover = photos.find((p) => p.url === work.cover_url) || photos[0]; return cover?.thumbnail_url || work.cover_url || cover?.url || ""; })() : work.cover_url || "",
       photos: normalizePhotos(work.photos),
       video: work.video_url || undefined,
       excerpt: work.summary || "",
@@ -131,7 +131,7 @@ const OurWork = () => {
               >
                 <Link to={project.href} className="block">
                    <div className={`relative overflow-hidden bg-card ${project.category === "Photos" ? "aspect-[4/3]" : project.orientation === "portrait" ? "aspect-[9/16]" : "aspect-video"}`}>
-                    {project.category === "Photos" ? <><img src={project.cover} alt={project.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /><span className="absolute bottom-3 left-3 rounded bg-background/80 px-3 py-1.5 text-[10px] uppercase tracking-widest text-foreground">{project.photos?.length || 1} photos · View album</span></> : <MediaPlayer
+                    {project.category === "Photos" ? <><img src={project.cover} alt={project.title} loading={index < 4 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /><span className="absolute bottom-3 left-3 rounded bg-background/80 px-3 py-1.5 text-[10px] uppercase tracking-widest text-foreground">{project.photos?.length || 1} photos · View album</span></> : <MediaPlayer
                       url={project.video}
                       poster={project.cover}
                       title={project.title}
